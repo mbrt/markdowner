@@ -58,7 +58,7 @@ func ParseOverwriteMode(s string) (OverwriteMode, error) {
 type Frontmatter struct {
 	Title  string     `yaml:"title"`
 	Author string     `yaml:"author,omitempty"`
-	URL    string     `yaml:"url"`
+	URL    string     `yaml:"url,omitempty"`
 	Source string     `yaml:"source,omitempty"`
 	Date   *time.Time `yaml:"date,omitempty"`
 	Saved  time.Time  `yaml:"saved"`

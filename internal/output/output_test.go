@@ -688,3 +688,17 @@ func TestWriteStub_ModeStdout(t *testing.T) {
 	require.Len(t, parts, 3, "expected opening ---, frontmatter, closing ---")
 	assert.Empty(t, strings.TrimSpace(parts[2]), "stub should have no markdown body")
 }
+
+func TestWriteDoc_OmitsEmptyURL(t *testing.T) {
+	var buf strings.Builder
+	w := NewWithWriter(&buf)
+
+	_, err := w.WriteDoc(Doc{Frontmatter: Frontmatter{Title: "No URL"}})
+	require.NoError(t, err)
+	assert.NotContains(t, buf.String(), "url:")
+
+	buf.Reset()
+	_, err = w.WriteDoc(Doc{Frontmatter: Frontmatter{Title: "URL", URL: "https://example.com"}})
+	require.NoError(t, err)
+	assert.Contains(t, buf.String(), "url: https://example.com\n")
+}
