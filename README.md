@@ -1,6 +1,6 @@
 # markdowner
 
-A Go CLI that converts web content to Markdown files.
+A Go CLI that converts web content and Kindle clippings to Markdown files.
 
 ## Install
 
@@ -122,9 +122,37 @@ Fetches all articles from your Instapaper account (unread + archive folders), op
 |------|---------|-------------|
 | `--since` | (all) | Only include articles added after this date (`YYYY-MM-DD` or RFC3339) |
 
+### Convert Kindle clippings
+
+```sh
+markdowner kindle "My Clippings.txt" --out-mode flat --out-dir ./books
+```
+
+Reads the `My Clippings.txt` file from a Kindle and writes one `.md` file per book. If you give no file, the command reads the clippings from stdin.
+
+Each file lists the highlights in reading order, with their page and location. Notes follow the highlight they belong to, and bookmarks are left out. Kindle keeps the old entry when you adjust a highlight, so the command keeps only the longest version of highlights that contain each other.
+
+To add new clippings to books you already converted, pass `--overwrite=md`. This flag replaces the whole file, including any edits you made to it.
+
+The `saved` field is the date of the book's most recent clipping, read as UTC. In `week` mode, a book with new clippings can therefore move to another directory, and the old file stays where it was.
+
+To link each book to its [Open Library](https://openlibrary.org) page, pass `--lookup`. The command puts the link in the `url` field, and leaves the field out if no book matches both the title and the author. The lookup sends the title and author to openlibrary.org. Lookups run in parallel, up to `--parallel` at a time, but start at most one request per second to respect the Open Library rate limit.
+
+If the file of a book already has a `url`, the command keeps it, with or without `--lookup`, and does not look up the book again. To correct a wrong link, edit the `url` in the file. Books that the command skips because of `--overwrite` are not looked up either. In `stdout` mode there are no files to check, so every run looks up every book.
+
+Only clippings from a Kindle set to English are supported. The command skips entries that it cannot parse, logs a warning for each one, and exits with an error after it writes the rest.
+
+**Flags:**
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--lookup` | `false` | Link each book to its Open Library page (sends titles and authors to openlibrary.org) |
+| `--source` | `kindle` | Set the `source` field in the output frontmatter |
+| `--tags` | (none) | Add tags to the output (repeatable: `--tags foo --tags bar`) |
+
 ## Global flags
 
-These flags apply to all subcommands (`url`, `html`, `instapaper`):
+These flags apply to all subcommands (`url`, `html`, `instapaper`, `kindle`):
 
 | Flag | Default | Description |
 |------|---------|-------------|
