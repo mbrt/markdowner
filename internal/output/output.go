@@ -134,6 +134,44 @@ func (w Writer) WriteDoc(doc Doc) (string, error) {
 	return writeFile(dir, w.imageStoreDir, doc, w.Overwrite)
 }
 
+// Existing returns the frontmatter of the file that WriteDoc would write doc
+// to, and whether WriteDoc would skip it. The frontmatter is nil if there's no
+// such file, or if it belongs to a document with another title or author.
+func (w Writer) Existing(doc Doc) (fm *Frontmatter, skip bool, err error) {
+	if w.mode == ModeStdout {
+		return nil, false, nil
+	}
+	dir := w.outDir
+	if w.mode == ModeWeek {
+		dir = weekSubDir(w.outDir, doc.Frontmatter.Saved)
+	}
+	path := filepath.Join(dir, slugify(targetName(doc))+".md")
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, fmt.Errorf("reading existing file: %w", err)
+	}
+	skip, err = shouldSkipMD(path, w.Overwrite)
+	if err != nil {
+		return nil, false, err
+	}
+	// Format: "---\n<yaml>---\n\n<body>"
+	parts := strings.SplitN(string(data), "---\n", 3)
+	if len(parts) < 3 {
+		return nil, skip, nil
+	}
+	var got Frontmatter
+	if err := yaml.Unmarshal([]byte(parts[1]), &got); err != nil {
+		return nil, skip, fmt.Errorf("parsing frontmatter of %q: %w", path, err)
+	}
+	if got.Title != doc.Frontmatter.Title || got.Author != doc.Frontmatter.Author {
+		return nil, skip, nil
+	}
+	return &got, skip, nil
+}
+
 // WriteDocs consumes results from a channel, writes each successful doc to
 // disk (or stdout in ModeStdout), and logs warnings for any errors. It returns
 // the number of successfully written docs and the number of failures.
